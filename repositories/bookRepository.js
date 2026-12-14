@@ -262,7 +262,7 @@ async function create(book, transaction) {
     do {
         created = await transaction.query(`
             INSERT INTO Obra (id_obra, nome_obra, descricao_obra, sinopse, faixa_etaria, capa_url, pdf_url, id_leitor, genero, privada)
-            VALUES (COALESCE($1, nextval(pg_get_serial_sequence('obra', 'id_obra'))::integer), $2, $3, $4, $5, $6, $7, $8, $9, $8 IS NOT NULL)
+            VALUES (COALESCE($1, nextval(pg_get_serial_sequence('obra', 'id_obra'))::integer), $2, $3, $4, $5, $6, $7, $8, $9, TRUE)
             ON CONFLICT (id_obra) DO NOTHING
             RETURNING id_obra AS id
         `, values);
