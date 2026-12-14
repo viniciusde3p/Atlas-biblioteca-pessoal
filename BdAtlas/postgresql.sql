@@ -75,6 +75,9 @@ CREATE TABLE IF NOT EXISTS Escrever (
 
 ALTER TABLE Obra ADD COLUMN IF NOT EXISTS id_leitor VARCHAR(50) REFERENCES Leitor(id_leitor) ON DELETE SET NULL;
 
+ALTER TABLE Obra ADD COLUMN IF NOT EXISTS privada BOOLEAN NOT NULL DEFAULT FALSE;
+UPDATE Obra SET privada = TRUE WHERE id_leitor IS NOT NULL AND NOT privada;
+
 CREATE UNIQUE INDEX IF NOT EXISTS leitor_email_ci ON Leitor (lower(email_leitor));
 CREATE UNIQUE INDEX IF NOT EXISTS leitor_usuario_ci ON Leitor (lower(usuario_leitor));
 CREATE INDEX IF NOT EXISTS obra_leitor_idx ON Obra (id_leitor);

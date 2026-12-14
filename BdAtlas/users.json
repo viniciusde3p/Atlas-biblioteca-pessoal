@@ -178,5 +178,15 @@
     "senha": "5910df481a3cf9e25823729a3eacd77e06027b0e61eee0d2a05f57b8eedfb2c1",
     "dataCadastro": "2026-12-14T19:28:03.527Z",
     "foto": "https://placehold.co/150x150/5f3f71/F4E927?text=User"
+  },
+  {
+    "id": "user_1797281708442_uc6v1xejq",
+    "nome": "Usuario Teste QSS",
+    "usuario": "qss_user_1797281708206",
+    "email": "qss_1797281708206@atlas.com",
+    "nascimento": "2001-01-01",
+    "senha": "54dee77811789833a9ad12ccc454a0aace7570c154c12dbdc61dbb1623c9c4e1",
+    "dataCadastro": "2026-12-14T20:55:08.442Z",
+    "foto": "https://placehold.co/150x150/5f3f71/F4E927?text=User"
   }
 ]
