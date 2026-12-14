@@ -126,7 +126,8 @@ async function carregarLivrosDaAPI() {
 
     let temCacheInicial = false;
     try {
-        const cache = localStorage.getItem('atlas_books_cache');
+        localStorage.removeItem('atlas_books_cache');
+        const cache = localStorage.getItem('atlas_catalog_cache');
         if (cache) {
             const data = JSON.parse(cache);
             if (data && (Array.isArray(data) || Array.isArray(data.results))) {
@@ -149,7 +150,7 @@ async function carregarLivrosDaAPI() {
         const data = { results: livrosAtualizados };
 
         try {
-            localStorage.setItem('atlas_books_cache', JSON.stringify(data));
+            localStorage.setItem('atlas_catalog_cache', JSON.stringify(data));
         } catch (e) {
             console.warn("Falha ao atualizar o cache local:", e);
         }
@@ -436,23 +437,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         try {
-            const livros = await obterLivros();
-            let statusPorLivro = new Map();
-            let curtidasPorLivro = new Map();
-            if (typeof getSessao === 'function' && getSessao() && typeof obterMinhasObras === 'function') {
-                try {
-                    const minhasObras = await obterMinhasObras();
-                    statusPorLivro = new Map(minhasObras.map((livro) => [String(livro.id), livro.status || 'Nao iniciado']));
-                    curtidasPorLivro = new Map(minhasObras.map((livro) => [String(livro.id), Boolean(livro.curtida)]));
-                } catch (error) {
-                    console.warn('Não foi possível carregar os status das obras:', error);
-                }
-            }
-            renderizar(livros.map((livro) => ({
-                ...livro,
-                status: statusPorLivro.get(String(livro.id)) || 'Nao iniciado',
-                curtida: curtidasPorLivro.get(String(livro.id)) || false
-            })));
+            renderizar(await obterMinhasObras());
         } catch (error) {
             lista.innerHTML = '<p class="estado-vazio">Não foi possível carregar os livros.</p>';
         }

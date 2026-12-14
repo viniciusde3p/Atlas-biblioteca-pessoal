@@ -8,6 +8,7 @@ const { isDatabaseUnavailable, canSafelyFallbackWrite } = require('../utils/data
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
 
 router.get('/mine', authMiddleware, async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
     try {
         const books = await bookRepository.findByOwner(req.user.id);
         return res.json(books);
@@ -113,14 +114,18 @@ router.get('/', async (req, res) => {
     }
 });
 
-router.get('/:id', async (req, res) => {
+router.get('/:id', (req, res, next) => {
+    res.set('Cache-Control', 'private, no-store');
+    if (req.headers.authorization) return authMiddleware(req, res, next);
+    next();
+}, async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id < 1 || id > 2147483647) {
         return res.status(400).json({ message: 'O identificador da obra é inválido.' });
     }
 
     try {
-        const book = await bookRepository.findById(id);
+        const book = await bookRepository.findById(id, req.user?.id);
         if (!book) {
             return res.status(404).json({ message: 'Obra não encontrada.' });
         }
@@ -159,13 +164,13 @@ router.delete('/:id', authMiddleware, transactionMiddleware, validateId, async (
     const isAdmin = (process.env.CATALOG_ADMIN_IDS || "").split(",").some((entry) => entry.trim() === String(ownerId));
     try {
         const removed = await req.withTransaction((transaction) =>
-            bookRepository.remove(id, transaction, isAdmin ? null : ownerId)
+            bookRepository.remove(id, transaction, ownerId, isAdmin)
         );
         if (!removed) return res.status(404).json({ message: 'Obra não encontrada.' });
         return res.json({ message: 'Obra excluída com sucesso.' });
     } catch (error) {
         if (canSafelyFallbackWrite(error)) {
-            const removed = await bookRepository.removeFallback(id, isAdmin ? null : ownerId);
+            const removed = await bookRepository.removeFallback(id, ownerId, isAdmin);
             if (!removed) return res.status(404).json({ message: 'Obra não encontrada.' });
             return res.json({ message: 'Obra excluída com sucesso.' });
         }

@@ -4,6 +4,7 @@ const path = require('path');
 const databaseDirectory = path.join(__dirname, '..', 'BdAtlas');
 const USERS_FILE = path.join(databaseDirectory, 'users.json');
 const BOOKS_FILE = path.join(databaseDirectory, 'books_fallback.json');
+const PRIVATE_BOOKS_FILE = path.join(databaseDirectory, 'books_private.json');
 
 function readJson(filePath, label) {
     let data;
@@ -52,11 +53,20 @@ function writeArray(filePath, values, label) {
 function createFallbackStore(files = {}) {
     const usersFile = files.usersFile || USERS_FILE;
     const booksFile = files.booksFile || BOOKS_FILE;
+    const privateBooksFile = files.privateBooksFile || (files.booksFile ? null : PRIVATE_BOOKS_FILE);
 
     return {
         readUsers: () => readArray(usersFile, 'users.json'),
-        readBooks: () => readBooksFile(booksFile),
-        writeBooks: (books) => writeArray(booksFile, books, 'books_fallback.json'),
+        readBooks: () => {
+            const books = readBooksFile(booksFile);
+            if (!privateBooksFile || !fs.existsSync(privateBooksFile)) return books;
+            return books.concat(readArray(privateBooksFile, 'books_private.json'));
+        },
+        writeBooks: (books) => {
+            if (!privateBooksFile) return writeArray(booksFile, books, 'books_fallback.json');
+            writeArray(privateBooksFile, books.filter((book) => book.ownerId), 'books_private.json');
+            writeArray(booksFile, books.filter((book) => !book.ownerId), 'books_fallback.json');
+        },
         writeUsers: (users) => writeArray(usersFile, users, 'users.json')
     };
 }

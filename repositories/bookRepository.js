@@ -109,15 +109,19 @@ async function validateAuthors(transaction, authorIds) {
     }
 }
 
+function canReadFallback(book, viewerId = null) {
+    return !book.ownerId || book.ownerId === viewerId;
+}
+
 async function findAll() {
     try {
         const pool = await getPool();
-        const result = await pool.query(`${BOOK_SELECT} ORDER BY o.nome_obra, a.nome_autor`);
+        const result = await pool.query(`${BOOK_SELECT} WHERE (o.id_leitor IS NULL AND NOT o.privada) ORDER BY o.nome_obra, a.nome_autor`);
         const sqlBooks = mapBooks(result.rows);
         const booksById = new Map(sqlBooks.map((book) => [String(book.id), book]));
         let fallbackAdded = false;
 
-        for (const fallbackBook of fallbackStore.readBooks().map(mapFallbackBook)) {
+        for (const fallbackBook of fallbackStore.readBooks().filter((book) => canReadFallback(book)).map(mapFallbackBook)) {
             const id = String(fallbackBook.id);
             if (!booksById.has(id)) {
                 booksById.set(id, fallbackBook);
@@ -134,7 +138,7 @@ async function findAll() {
     } catch (error) {
         if (!isDatabaseUnavailable(error)) throw error;
         console.warn('[Fallback] Falha ao consultar obras no PostgreSQL; usando books_fallback.json.', error.message);
-        const books = fallbackStore.readBooks().map(mapFallbackBook);
+        const books = fallbackStore.readBooks().filter((book) => canReadFallback(book)).map(mapFallbackBook);
         Object.defineProperty(books, 'source', { value: 'fallback' });
         return books;
     }
@@ -151,31 +155,32 @@ async function findPage(offset, limit) {
     } catch (error) {
         if (!isDatabaseUnavailable(error)) throw error;
         console.warn('[Fallback] Falha ao paginar obras no PostgreSQL; usando books_fallback.json.', error.message);
-        const books = fallbackStore.readBooks().map(mapFallbackBook)
+        const books = fallbackStore.readBooks().filter((book) => canReadFallback(book)).map(mapFallbackBook)
             .sort((a, b) => a.titulo.localeCompare(b.titulo) || Number(a.id) - Number(b.id));
         return { items: books.slice(offset, offset + limit), total: books.length, source: 'fallback' };
     }
 }
 
-async function findById(id) {
+async function findById(id, viewerId = null) {
     try {
         const pool = await getPool();
-        const result = await pool.query(`${BOOK_SELECT} WHERE o.id_obra = $1 ORDER BY a.nome_autor`, [id]);
+        const result = await pool.query(`${BOOK_SELECT} WHERE o.id_obra = $1 AND ((o.id_leitor IS NULL AND NOT o.privada) OR o.id_leitor = $2) ORDER BY a.nome_autor`, [id, viewerId]);
 
         const sqlBook = mapBooks(result.rows)[0];
         if (sqlBook) return sqlBook;
 
-        const fallbackBook = fallbackStore.readBooks().find((entry) => Number(entry.id) === id);
+        const fallbackBook = fallbackStore.readBooks().find((entry) => Number(entry.id) === id && canReadFallback(entry, viewerId));
         return fallbackBook ? mapFallbackBook(fallbackBook) : null;
     } catch (error) {
         if (!isDatabaseUnavailable(error)) throw error;
         console.warn('[Fallback] Falha ao buscar obra no PostgreSQL; usando books_fallback.json.', error.message);
-        const book = fallbackStore.readBooks().find((entry) => Number(entry.id) === id);
+        const book = fallbackStore.readBooks().find((entry) => Number(entry.id) === id && canReadFallback(entry, viewerId));
         return book ? mapFallbackBook(book) : null;
     }
 }
 
 async function findByOwner(ownerId) {
+    const sqlBooks = [];
     try {
         const pool = await getPool();
         const result = await pool.query(`
@@ -192,7 +197,7 @@ async function findByOwner(ownerId) {
                 LEFT JOIN Ler l ON l.id_obra = o.id_obra AND l.id_leitor = $1
                 LEFT JOIN Escrever e ON e.id_obra = o.id_obra
                 LEFT JOIN Autor a ON a.id_autor = e.id_autor
-                WHERE o.id_leitor = $1 OR l.id_leitor = $1
+                WHERE o.id_leitor = $1 OR ((o.id_leitor IS NULL AND NOT o.privada) AND l.id_leitor = $1)
                 ORDER BY o.nome_obra, a.nome_autor
             `, [ownerId]);
         if (result.rows.length) {
@@ -200,35 +205,30 @@ async function findByOwner(ownerId) {
             const statusById = new Map(result.rows.map((row) => [row.id, row.status_leitura]));
             const notesById = new Map(result.rows.map((row) => [row.id, row.notas || '']));
             const likesById = new Map(result.rows.map((row) => [row.id, Boolean(row.curtida)]));
-            return books.map((book) => ({
+            sqlBooks.push(...books.map((book) => ({
                 ...book,
                 status: statusById.get(book.id) || 'Nao iniciado',
                 nota: notesById.get(book.id) || '',
                 curtida: likesById.get(book.id) || false
-            }));
+            })));
         }
     } catch (error) {
         if (!isDatabaseUnavailable(error)) throw error;
     }
 
-    return fallbackStore.readBooks()
-        .map(mapFallbackBook)
-        .filter((book) => {
-            const entry = fallbackStore.readBooks().find((item) => Number(item.id) === Number(book.id));
-            return book.ownerId === ownerId ||
-                Boolean(entry?.ownerStatuses?.[ownerId]) ||
-                Object.prototype.hasOwnProperty.call(entry?.ownerLikes || {}, ownerId) ||
-                Object.prototype.hasOwnProperty.call(entry?.ownerNotes || {}, ownerId);
-        })
-        .map((book) => {
-            const entry = fallbackStore.readBooks().find((item) => Number(item.id) === Number(book.id));
-            return {
-                ...book,
-                status: entry?.ownerStatuses?.[ownerId] || 'Nao iniciado',
-                nota: entry?.ownerNotes?.[ownerId] || '',
-                curtida: Boolean(entry?.ownerLikes?.[ownerId])
-            };
-        });
+    const sqlIds = new Set(sqlBooks.map((book) => Number(book.id)));
+    const localBooks = fallbackStore.readBooks()
+        .filter((book) => !sqlIds.has(Number(book.id)) && canReadFallback(book, ownerId))
+        .filter((book) => book.ownerId === ownerId || Boolean(book.ownerStatuses?.[ownerId]) ||
+            Object.prototype.hasOwnProperty.call(book.ownerLikes || {}, ownerId) ||
+            Object.prototype.hasOwnProperty.call(book.ownerNotes || {}, ownerId))
+        .map((book) => ({
+            ...mapFallbackBook(book),
+            status: book.ownerStatuses?.[ownerId] || 'Nao iniciado',
+            nota: book.ownerNotes?.[ownerId] || '',
+            curtida: Boolean(book.ownerLikes?.[ownerId])
+        }));
+    return [...sqlBooks, ...localBooks];
 }
 
 async function create(book, transaction) {
@@ -261,8 +261,8 @@ async function create(book, transaction) {
     let created;
     do {
         created = await transaction.query(`
-            INSERT INTO Obra (id_obra, nome_obra, descricao_obra, sinopse, faixa_etaria, capa_url, pdf_url, id_leitor, genero)
-            VALUES (COALESCE($1, nextval(pg_get_serial_sequence('obra', 'id_obra'))::integer), $2, $3, $4, $5, $6, $7, $8, $9)
+            INSERT INTO Obra (id_obra, nome_obra, descricao_obra, sinopse, faixa_etaria, capa_url, pdf_url, id_leitor, genero, privada)
+            VALUES (COALESCE($1, nextval(pg_get_serial_sequence('obra', 'id_obra'))::integer), $2, $3, $4, $5, $6, $7, $8, $9, $8 IS NOT NULL)
             ON CONFLICT (id_obra) DO NOTHING
             RETURNING id_obra AS id
         `, values);
@@ -324,9 +324,9 @@ async function findByIdInTransaction(id, transaction) {
     return mapBooks(result.rows)[0] || null;
 }
 
-async function remove(id, transaction, ownerId = null) {
+async function remove(id, transaction, ownerId, canManageCatalog = false) {
     requireTransaction(transaction);
-    const book = await transaction.query("SELECT id_obra FROM Obra WHERE id_obra = $1 AND ($2::text IS NULL OR id_leitor = $2) FOR UPDATE", [id, ownerId]);
+    const book = await transaction.query("SELECT id_obra FROM Obra WHERE id_obra = $1 AND (id_leitor = $2 OR ($3 AND id_leitor IS NULL AND NOT privada)) FOR UPDATE", [id, ownerId, canManageCatalog]);
     if (!book.rowCount) return null;
     const draftResult = await transaction.query('SELECT 1 FROM Rascunho WHERE id_obra = $1 LIMIT 1', [id]);
     if (draftResult.rows.length) {
@@ -359,9 +359,9 @@ async function createFallback(book) {
     return mapFallbackBook(entry);
 }
 
-async function removeFallback(id, ownerId = null) {
+async function removeFallback(id, ownerId, canManageCatalog = false) {
     const books = fallbackStore.readBooks();
-    const index = books.findIndex((entry) => Number(entry.id) === id && (ownerId === null || entry.ownerId === ownerId));
+    const index = books.findIndex((entry) => Number(entry.id) === id && (entry.ownerId === ownerId || (canManageCatalog && !entry.ownerId)));
     if (index < 0) return null;
     const removed = books.splice(index, 1)[0];
     fallbackStore.writeBooks(books);
@@ -370,7 +370,7 @@ async function removeFallback(id, ownerId = null) {
 
 async function setStatus(id, ownerId, status, transaction) {
     requireTransaction(transaction);
-    const bookResult = await transaction.query('SELECT id_obra AS id FROM Obra WHERE id_obra = $1', [id]);
+    const bookResult = await transaction.query('SELECT o.id_obra AS id FROM Obra o WHERE o.id_obra = $1 AND ((o.id_leitor IS NULL AND NOT o.privada) OR o.id_leitor = $2)', [id, ownerId]);
     if (!bookResult.rows[0]) return null;
 
     await transaction.query(`
@@ -384,7 +384,7 @@ async function setStatus(id, ownerId, status, transaction) {
 
 async function setStatusFallback(id, ownerId, status) {
     const books = fallbackStore.readBooks();
-    const book = books.find((entry) => Number(entry.id) === id);
+    const book = books.find((entry) => Number(entry.id) === id && canReadFallback(entry, ownerId));
     if (!book) return null;
     book.ownerStatuses = book.ownerStatuses || {};
     book.ownerStatuses[ownerId] = status;
@@ -396,9 +396,10 @@ async function getNotes(id, ownerId) {
     try {
         const pool = await getPool();
         const result = await pool.query(`
-                SELECT notas
-                FROM Ler
-                WHERE id_obra = $1 AND id_leitor = $2
+                SELECT l.notas
+                FROM Obra o
+                LEFT JOIN Ler l ON l.id_obra = o.id_obra AND l.id_leitor = $2
+                WHERE o.id_obra = $1 AND ((o.id_leitor IS NULL AND NOT o.privada) OR o.id_leitor = $2)
             `, [id, ownerId]);
         return result.rows[0]?.notas || '';
     } catch (error) {
@@ -409,7 +410,7 @@ async function getNotes(id, ownerId) {
 
 async function setNotes(id, ownerId, nota, transaction) {
     requireTransaction(transaction);
-    const bookResult = await transaction.query('SELECT id_obra AS id FROM Obra WHERE id_obra = $1', [id]);
+    const bookResult = await transaction.query('SELECT o.id_obra AS id FROM Obra o WHERE o.id_obra = $1 AND ((o.id_leitor IS NULL AND NOT o.privada) OR o.id_leitor = $2)', [id, ownerId]);
     if (!bookResult.rows[0]) return null;
 
     await transaction.query(`
@@ -421,13 +422,13 @@ async function setNotes(id, ownerId, nota, transaction) {
 }
 
 function getNotesFallback(id, ownerId) {
-    const book = fallbackStore.readBooks().find((entry) => Number(entry.id) === id);
+    const book = fallbackStore.readBooks().find((entry) => Number(entry.id) === id && canReadFallback(entry, ownerId));
     return book?.ownerNotes?.[ownerId] || '';
 }
 
 async function setNotesFallback(id, ownerId, nota) {
     const books = fallbackStore.readBooks();
-    const book = books.find((entry) => Number(entry.id) === id);
+    const book = books.find((entry) => Number(entry.id) === id && canReadFallback(entry, ownerId));
     if (!book) return null;
     book.ownerNotes = book.ownerNotes || {};
     book.ownerNotes[ownerId] = nota;
@@ -437,7 +438,7 @@ async function setNotesFallback(id, ownerId, nota) {
 
 async function setLike(id, ownerId, curtida, transaction) {
     requireTransaction(transaction);
-    const bookResult = await transaction.query('SELECT id_obra AS id FROM Obra WHERE id_obra = $1', [id]);
+    const bookResult = await transaction.query('SELECT o.id_obra AS id FROM Obra o WHERE o.id_obra = $1 AND ((o.id_leitor IS NULL AND NOT o.privada) OR o.id_leitor = $2)', [id, ownerId]);
     if (!bookResult.rows[0]) return null;
 
     await transaction.query(`
@@ -450,7 +451,7 @@ async function setLike(id, ownerId, curtida, transaction) {
 
 async function setLikeFallback(id, ownerId, curtida) {
     const books = fallbackStore.readBooks();
-    const book = books.find((entry) => Number(entry.id) === id);
+    const book = books.find((entry) => Number(entry.id) === id && canReadFallback(entry, ownerId));
     if (!book) return null;
     book.ownerLikes = book.ownerLikes || {};
     book.ownerLikes[ownerId] = curtida;

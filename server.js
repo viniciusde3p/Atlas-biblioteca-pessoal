@@ -49,7 +49,7 @@ async function startServer() {
             throw new Error('JWT_SECRET precisa ser configurado em produção.');
         }
         const pool = getPool();
-        await pool.query('SELECT id_obra FROM Obra LIMIT 0');
+        await pool.query('SELECT id_obra, privada FROM Obra LIMIT 0');
     } catch (err) {
         if (process.env.NODE_ENV === 'production') {
             console.error('[PostgreSQL] Inicialização falhou:', err.message);

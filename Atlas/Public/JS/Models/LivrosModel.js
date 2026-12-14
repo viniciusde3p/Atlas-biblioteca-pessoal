@@ -3,8 +3,9 @@ function obterBaseApiLivros() {
     return usarUrlAbsoluta ? 'http://localhost:3000' : '';
 }
 
-async function requisitarApiLivros(path) {
-    const response = await fetch(`${obterBaseApiLivros()}/api/books${path}`);
+async function requisitarApiLivros(path, token) {
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const response = await fetch(`${obterBaseApiLivros()}/api/books${path}`, { headers });
     const data = await response.json();
 
     if (!response.ok) {
@@ -38,7 +39,7 @@ async function obterLivros() {
 }
 
 async function obterLivro(id) {
-    return requisitarApiLivros(`/${encodeURIComponent(id)}`);
+    return requisitarApiLivros(`/${encodeURIComponent(id)}`, localStorage.getItem('atlas_token'));
 }
 
 async function requisicaoEscritaLivros(method, path, body) {

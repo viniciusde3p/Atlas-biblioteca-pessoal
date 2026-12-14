@@ -9,6 +9,7 @@ function requireTransaction(transaction) {
 function getFallbackAuthors() {
     const authors = new Map();
     for (const book of fallbackStore.readBooks()) {
+        if (book.ownerId) continue;
         for (const author of book.authors || []) {
             const name = author.name || author.nome;
             if (!name) continue;
@@ -37,12 +38,14 @@ async function findPage(offset, limit) {
                        a.nome_autor AS nome,
                        a.ano_nascimento AS "anoNascimento",
                        a.ano_falecimento AS "anoFalecimento",
-                       COUNT(e.id_obra)::integer AS "quantidadeObras"
+                       COUNT(o.id_obra)::integer AS "quantidadeObras"
                 FROM Autor a
                 LEFT JOIN Escrever e ON e.id_autor = a.id_autor
+                LEFT JOIN Obra o ON o.id_obra = e.id_obra AND o.id_leitor IS NULL AND NOT o.privada
                 GROUP BY a.id_autor, a.nome_autor, a.ano_nascimento, a.ano_falecimento
+                HAVING COUNT(e.id_obra) = 0 OR COUNT(o.id_obra) > 0
                 ORDER BY a.nome_autor, a.id_autor;
-                SELECT DISTINCT id_obra AS id FROM Obra;
+                SELECT id_obra AS id FROM Obra WHERE id_leitor IS NULL AND NOT privada;
             `);
 
         const authorsByName = new Map(
@@ -52,6 +55,7 @@ async function findPage(offset, limit) {
         let fallbackAdded = false;
 
         for (const book of fallbackStore.readBooks()) {
+            if (book.ownerId) continue;
             if (sqlBookIds.has(Number(book.id))) continue;
             for (const fallbackAuthor of book.authors || []) {
                 const name = fallbackAuthor.name || fallbackAuthor.nome;
