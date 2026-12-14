@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#F5F3EE">
+    <title>Atlas — Meus livros</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="icon" href="../Public/favicon_io/favicon.ico">
+    <link rel="stylesheet" href="../Public/css/atlas.css">
+</head>
+
+<body>
+    <main class="atlas-pagina">
+        <header class="atlas-cabecalho">
+            <a class="atlas-marca" href="index.html" aria-label="Atlas — página inicial">
+                <img src="../Public/Imagens/atlas-simbolo-azul.png" alt="" class="atlas-marca-imagem">
+                <span>ATLAS</span>
+            </a>
+            <div class="atlas-acoes-direita">
+                <div id="acoes-usuario-auth-container" class="acoes-usuario atlas-acoes">
+                    <a class="botao-secundario" href="login.html">Entrar</a>
+                    <a class="botao-adicionar" href="cadastro.html">Criar conta</a>
+                </div>
+                <button id="abrir-adicionar" class="botao-adicionar" type="button" hidden>Adicionar livro</button>
+            </div>
+        </header>
+
+        <section class="atlas-banner" aria-label="Bem-vindo à sua biblioteca">
+            <div class="banner-circulo banner-circulo-grande"></div>
+            <div class="banner-circulo banner-circulo-pequeno"></div>
+            <div class="banner-conteudo">
+                <p class="banner-sobrelinha">SUA BIBLIOTECA PESSOAL</p>
+                <h2>Bem-vindo à sua biblioteca Atlas</h2>
+                <p class="banner-subtitulo">Cada livro é um mundo. Aqui você guarda o seu.</p>
+            </div>
+            <img src="../Public/Imagens/atlas-simbolo-dourado.png" alt="" class="banner-simbolo">
+            <div class="banner-meandro" aria-hidden="true"></div>
+        </section>
+
+        <section class="atlas-conteudo" aria-labelledby="titulo-biblioteca">
+            <div class="cabecalho-secao">
+                <h1 id="titulo-biblioteca">Livros</h1>
+                <p id="contador-livros" class="contador-livros" aria-live="polite"></p>
+            </div>
+
+            <div id="lista-livros" class="lista-livros" aria-live="polite"></div>
+        </section>
+
+        <dialog id="dialogo-livro" class="dialogo-livro">
+            <form id="formulario-livro" method="dialog">
+                <div class="dialogo-cabecalho">
+                    <div>
+                        <p class="texto-sobrelinha">Novo livro</p>
+                        <h2>Adicionar ao atlas</h2>
+                    </div>
+                    <button id="fechar-dialogo" class="botao-fechar" type="button" aria-label="Fechar">×</button>
+                </div>
+
+                <label for="titulo-livro">Título</label>
+                <input id="titulo-livro" name="titulo" type="text" maxlength="255" required autocomplete="off">
+
+                <label for="autor-livro">Autor</label>
+                <input id="autor-livro" name="autor" type="text" maxlength="100" required autocomplete="off">
+
+                <label for="genero-livro">Gênero literário</label>
+                <select id="genero-livro" name="genero" required>
+                    <option value="">Selecione um gênero</option>
+                    <option value="Romance">Romance</option>
+                    <option value="Ficção">Ficção</option>
+                    <option value="Fantasia">Fantasia</option>
+                    <option value="Ficção científica">Ficção científica</option>
+                    <option value="Mistério">Mistério</option>
+                    <option value="Suspense">Suspense</option>
+                    <option value="Terror">Terror</option>
+                    <option value="Biografia">Biografia</option>
+                    <option value="Poesia">Poesia</option>
+                    <option value="Drama">Drama</option>
+                    <option value="Aventura">Aventura</option>
+                    <option value="História">História</option>
+                    <option value="Outro">Outro</option>
+                </select>
+
+                <label for="imagem-livro">Imagem da capa (PNG ou JPEG)</label>
+                <input id="imagem-livro" name="imagem" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" required>
+
+                <label for="pdf-livro">PDF do livro</label>
+                <input id="pdf-livro" name="pdf" type="file" accept="application/pdf,.pdf">
+
+                <p id="mensagem-formulario" class="mensagem-formulario" role="alert"></p>
+
+                <div class="dialogo-acoes">
+                    <button id="cancelar-livro" class="botao-secundario" type="button">Cancelar</button>
+                    <button class="botao-adicionar" type="submit">Adicionar</button>
+                </div>
+            </form>
+        </dialog>
+    </main>
+
+    <footer class="rodape">
+        <div class="container">
+            <div class="grid-rodape">
+                <div class="coluna-rodape">
+                    <h4 class="titulo-rodape">Sobre o Atlas</h4>
+                    <p>Atlas reúne seus livros e seus mundos de leitura.</p>
+                </div>
+
+                <div class="coluna-rodape">
+                    <h4 class="titulo-rodape">Contato</h4>
+                    <p>Email: <a href="mailto:contato@atlas.example"
+                            class="link-destaque">contato@atlas.example</a></p>
+                    <p>Tel: (00) 9 0000-0000</p>
+                </div>
+
+                <div class="coluna-rodape">
+                    <h4 class="titulo-rodape">Redes Sociais</h4>
+                    <div class="lista-redes">
+                        <a href="https://www.instagram.com/" class="link-externo rede-social" aria-label="Instagram" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+                                <circle cx="12" cy="12" r="4"></circle>
+                                <circle cx="17.4" cy="6.6" r="1"></circle>
+                            </svg>
+                        </a>
+                        <a href="https://x.com/" class="link-externo rede-social" aria-label="X" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M5 4l14 16M19 4L5 20"></path>
+                            </svg>
+                        </a>
+                        <a href="https://discord.com/" class="link-externo rede-social" aria-label="Discord" target="_blank" rel="noopener noreferrer">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M8.2 7.5c1.1-.5 2.4-.8 3.8-.8s2.7.3 3.8.8c1.3 1.8 2 4 2.2 6.5-1.1.8-2.2 1.4-3.5 1.8l-.8-1.2c.7-.2 1.3-.5 1.9-.9-2.2 1-4.9 1-7.2 0 .6.4 1.2.7 1.9.9l-.8 1.2c-1.3-.4-2.4-1-3.5-1.8.2-2.5.9-4.7 2.2-6.5z"></path>
+                                <circle cx="9.5" cy="12" r=".8"></circle>
+                                <circle cx="14.5" cy="12" r=".8"></circle>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <p class="copyright">© 2026 Atlas. Todos os direitos reservados.</p>
+        </div>
+    </footer>
+
+    <script src="../Public/JS/Models/authModel.js"></script>
+    <script src="../Public/JS/Models/LivrosModel.js"></script>
+    <script src="../Public/JS/script.js"></script>
+</body>
+
+</html>

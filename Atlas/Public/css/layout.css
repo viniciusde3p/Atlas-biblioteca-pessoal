@@ -1,0 +1,106 @@
+.secao-heroi {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 6rem 0 5rem;
+    background: transparent;
+    position: relative;
+}
+
+.secao-heroi .container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 340px;
+    position: relative;
+    z-index: 2;
+}
+
+.titulo-heroi {
+    font-family: 'Lora', serif;
+    font-size: 3.4rem;
+    font-weight: 700;
+    line-height: 1.15;
+    max-width: 900px;
+    margin: 0 1rem;
+    color: var(--texto);
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--texto) 30%, var(--cor-secundaria) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+body.tema-escuro .titulo-heroi {
+    background: linear-gradient(135deg, #ffffff 40%, var(--cor-amarela) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.subtitulo-heroi {
+    max-width: 640px;
+    margin-top: 1.25rem;
+    font-size: 1.15rem;
+    line-height: 1.6;
+    color: var(--texto-secundario);
+}
+
+.botao-heroi {
+    background: linear-gradient(135deg, var(--cor-terciaria) 0%, var(--cor-secundaria) 100%);
+    color: #ffffff !important;
+    padding: .8rem 1.8rem;
+    border-radius: 9999px;
+    text-decoration: none;
+    font-weight: 600;
+    margin-top: 2rem;
+    box-shadow: 0 4px 15px -3px hsla(var(--h-roxo), 50%, 40%, 0.4);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.botao-heroi:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px -4px hsla(var(--h-roxo), 50%, 40%, 0.5);
+    filter: brightness(1.1);
+}
+
+.titulo-secao {
+    font-family: 'Lora', serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin: 0 0 2rem;
+    color: var(--texto);
+}
+
+.barra-filtros {
+    margin: 2rem 0;
+    padding: 0.8rem 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+    align-items: center;
+    background: var(--bg-secundario);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-radius: 50px;
+    border: 1px solid var(--borda);
+    box-shadow: var(--sombra-premium);
+}
+
+body.tema-claro .barra-filtros {
+    background: hsla(260, 20%, 99%, 0.8);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+body.tema-escuro .barra-filtros {
+    background: hsla(260, 35%, 10%, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.rotulo-filtro {
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--texto);
+    margin-right: 0.4rem;
+}
