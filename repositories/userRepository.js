@@ -16,7 +16,7 @@ const USER_SELECT = `
            senha_leitor AS senha,
            data_nascimento::text AS nascimento,
            data_cadastro AS "dataCadastro",
-           foto_perfil AS foto
+           foto_perfil AS foto, endereco
     FROM Leitor`;
 
 function markFallback(value) {
@@ -45,7 +45,8 @@ function normalizeFallbackUser(user) {
         senha: user.senha,
         nascimento: user.nascimento,
         dataCadastro: user.dataCadastro,
-        foto: user.foto
+        foto: user.foto,
+        endereco: user.endereco ?? null
     };
 }
 
@@ -170,14 +171,21 @@ function createFallback(user) {
     return markFallback(normalizeFallbackUser(user));
 }
 
-function updateFallback(id, fields) {
+function verifyCurrentPassword(user, currentPasswordHash) {
+    if (currentPasswordHash !== undefined && user.senha !== currentPasswordHash) {
+        throw Object.assign(new Error('A senha atual está incorreta.'), { status: 400 });
+    }
+}
+
+function updateFallback(id, fields, currentPasswordHash) {
     const users = fallbackStore.readUsers();
     const user = users.find((entry) => entry.id === id);
     if (!user) return null;
 
-    if (Object.prototype.hasOwnProperty.call(fields, 'nome')) user.nome = fields.nome;
-    if (Object.prototype.hasOwnProperty.call(fields, 'nascimento')) user.nascimento = fields.nascimento;
-    if (Object.prototype.hasOwnProperty.call(fields, 'senha')) user.senha = fields.senha;
+    verifyCurrentPassword(user, currentPasswordHash);
+    for (const key of ['nome', 'nascimento', 'senha', 'endereco', 'foto']) {
+        if (Object.hasOwn(fields, key)) user[key] = fields[key];
+    }
 
     fallbackStore.writeUsers(users);
     return markFallback(normalizeFallbackUser(user));
@@ -206,34 +214,29 @@ async function create(user, transaction) {
     return result.rows[0];
 }
 
-async function update(id, fields, transaction) {
+async function update(id, fields, transaction, currentPasswordHash) {
     requireTransaction(transaction);
+    if (currentPasswordHash !== undefined) {
+        const current = await transaction.query(USER_SELECT + ' WHERE id_leitor = $1 FOR UPDATE', [id]);
+        if (!current.rows[0]) return null;
+        verifyCurrentPassword(current.rows[0], currentPasswordHash);
+    }
+
     const values = [id];
     const updates = [];
-
-    if (fields.nome) {
-        values.push(fields.nome);
-        updates.push("nome_leitor = $" + values.length);
+    const columns = { nome: 'nome_leitor', nascimento: 'data_nascimento', senha: 'senha_leitor',
+        endereco: 'endereco', foto: 'foto_perfil' };
+    for (const [field, column] of Object.entries(columns)) {
+        if (Object.hasOwn(fields, field)) {
+            values.push(fields[field]);
+            updates.push(column + " = $" + values.length);
+        }
+    }
+    if (updates.length) {
+        await transaction.query("UPDATE Leitor SET " + updates.join(", ") + " WHERE id_leitor = $1", values);
     }
 
-    if (fields.nascimento) {
-        values.push(fields.nascimento);
-        updates.push("data_nascimento = $" + values.length);
-    }
-
-    if (fields.senha) {
-        values.push(fields.senha);
-        updates.push("senha_leitor = $" + values.length);
-    }
-
-    if (updates.length === 0) {
-        const current = await transaction.query(`${USER_SELECT} WHERE id_leitor = $1`, [id]);
-        return current.rows[0] || null;
-    }
-
-    await transaction.query("UPDATE Leitor SET " + updates.join(", ") + " WHERE id_leitor = $1", values);
-
-    const result = await transaction.query(`${USER_SELECT} WHERE id_leitor = $1`, [id]);
+    const result = await transaction.query(USER_SELECT + " WHERE id_leitor = $1", [id]);
     return result.rows[0] || null;
 }
 
