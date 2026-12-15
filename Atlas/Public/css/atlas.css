@@ -593,3 +593,20 @@ body:has(.atlas-pagina) *{box-sizing:border-box;}
 .paginacao-livros button:disabled { opacity: .5; cursor: default; }
 .arquivos-livro { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .botao-editar { width: 100%; margin-top: 10px; }
+
+.atlas-perfil-link { display: inline-flex; align-items: center; gap: 8px; }
+.configuracoes-conta { width: min(100% - 32px, 680px); margin: 32px auto; }
+.configuracoes-conta h1 { font-size: clamp(1.6rem, 5vw, 2.4rem); margin: 0 0 20px; }
+.configuracoes-painel { background: #fff; border: 1px solid #d8d4cc; padding: clamp(16px, 4vw, 28px); margin: 0 0 18px; }
+.configuracoes-painel h2 { margin: 0 0 14px; font-size: 1.2rem; }
+.configuracoes-painel form, .configuracoes-foto > div { display: grid; gap: 8px; }
+.configuracoes-painel form > button { justify-self: start; }
+.configuracoes-painel input, .configuracoes-painel textarea { width: 100%; min-width: 0; padding: 8px; font: inherit; }
+.configuracoes-foto { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.configuracoes-foto img, .configuracoes-avatar { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: #e7edf4; }
+.configuracoes-avatar { display: grid; place-items: center; color: #1f4e79; }
+.configuracoes-conta [hidden] { display: none; }
+.resultado-configuracoes { margin: 0; }
+.resultado-configuracoes[data-erro="true"] { color: #a21b26; }
+.botao-excluir-conta { padding: 10px 16px; color: #991b1b; border: 1px solid currentColor; background: transparent; font: inherit; cursor: pointer; }
+.botao-excluir-conta:disabled { opacity: .55; cursor: default; }

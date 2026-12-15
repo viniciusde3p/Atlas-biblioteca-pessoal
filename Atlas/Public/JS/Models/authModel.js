@@ -102,7 +102,7 @@ async function obterPerfilAPI() {
 
     const data = await response.json();
     if (!response.ok) {
-        throw new Error(data.message || 'Erro ao carregar perfil do servidor.');
+        throw Object.assign(new Error(data.message || 'Erro ao carregar perfil do servidor.'), { status: response.status });
     }
 
     return data;

@@ -1,3 +1,5 @@
+const linkConfiguracoesAtlas = `<a href="usuario.html" class="usuario-atlas atlas-perfil-link" aria-label="Configurações da conta" title="Configurações da conta"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg><span class="nome-usuario-atlas"></span></a>`;
+
 document.addEventListener('DOMContentLoaded', () => {
     if (document.querySelector('.atlas-pagina')) return;
 
@@ -73,10 +75,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (sessao) {
             containerAcoes.innerHTML = `
-                <span class="nome-usuario-atlas">${sessao.nome || sessao.usuario || 'Usuário'}</span>
-                <a href="index.html" class="usuario-atlas" aria-label="Voltar ao início">Início</a>
+                ${linkConfiguracoesAtlas}
                 <button id="botao-sair-atlas" class="botao-secundario" type="button">Sair</button>
             `;
+            containerAcoes.querySelector('.nome-usuario-atlas').textContent = sessao.nome || sessao.usuario || 'Usuário';
             const btnLogout = document.getElementById('botao-sair-atlas');
             if (btnLogout) {
                 btnLogout.addEventListener('click', (e) => {
@@ -632,10 +634,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (sessao) {
             acoesUsuario.innerHTML = `
-                <span class="nome-usuario-atlas">${sessao.nome || sessao.usuario || 'Usuário'}</span>
-                <a href="index.html" class="usuario-atlas" aria-label="Voltar ao início">Início</a>
+                ${linkConfiguracoesAtlas}
                 <button id="botao-sair-atlas" class="botao-secundario" type="button">Sair</button>
             `;
+            acoesUsuario.querySelector('.nome-usuario-atlas').textContent = sessao.nome || sessao.usuario || 'Usuário';
             botaoAdicionar.hidden = false;
             document.getElementById('botao-sair-atlas').addEventListener('click', () => {
                 if (typeof fazerLogout === 'function') fazerLogout();
