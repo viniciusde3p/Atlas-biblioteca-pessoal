@@ -68,6 +68,15 @@ async function adicionarLivro(livro) {
     return requisicaoEscritaLivros('POST', '', livro);
 }
 
+async function editarLivro(id, livro) {
+    return requisicaoEscritaLivros('PUT', `/${encodeURIComponent(id)}`, livro);
+}
+
+async function consultarMinhasObras(parametros) {
+    const token = localStorage.getItem('atlas_token');
+    return requisitarApiLivros(`/mine/page?${new URLSearchParams(parametros)}`, token);
+}
+
 async function excluirLivro(id) {
     return requisicaoEscritaLivros('DELETE', `/${encodeURIComponent(id)}`);
 }

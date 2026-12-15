@@ -48,15 +48,52 @@
                 <p id="contador-livros" class="contador-livros" aria-live="polite"></p>
             </div>
 
+            <form id="consulta-livros" class="consulta-livros" hidden>
+                <label>Buscar por título ou autor
+                    <input type="search" name="search" maxlength="255">
+                </label>
+                <label>Gênero
+                    <input type="search" name="genre" list="generos-consulta" maxlength="100" placeholder="Todos">
+                    <datalist id="generos-consulta"></datalist>
+                </label>
+                <label>Status
+                    <select name="status">
+                        <option value="">Todos</option>
+                        <option value="Nao iniciado">Não iniciado</option>
+                        <option value="Em leitura">Em leitura</option>
+                        <option value="Concluido">Concluído</option>
+                    </select>
+                </label>
+                <label>Ordenar por
+                    <select name="sort">
+                        <option value="titulo">Título</option>
+                        <option value="autor">Autor</option>
+                        <option value="genero">Gênero</option>
+                        <option value="status">Status</option>
+                    </select>
+                </label>
+                <label>Direção
+                    <select name="direction">
+                        <option value="asc">Crescente</option>
+                        <option value="desc">Decrescente</option>
+                    </select>
+                </label>
+                <button class="botao-secundario" type="submit">Aplicar filtros</button>
+            </form>
+
             <div id="lista-livros" class="lista-livros" aria-live="polite"></div>
+            <nav id="paginacao-livros" class="paginacao-livros" aria-label="Páginas de livros" hidden>
+                <button id="livros-anterior" class="botao-secundario" type="button">Anterior</button>
+                <span id="livros-pagina" aria-live="polite"></span>
+                <button id="livros-proxima" class="botao-secundario" type="button">Próxima</button>
+            </nav>
         </section>
 
         <dialog id="dialogo-livro" class="dialogo-livro">
             <form id="formulario-livro" method="dialog">
                 <div class="dialogo-cabecalho">
                     <div>
-                        <p class="texto-sobrelinha">Novo livro</p>
-                        <h2>Adicionar ao atlas</h2>
+                        <h2 id="titulo-dialogo-livro">Adicionar ao Atlas</h2>
                     </div>
                     <button id="fechar-dialogo" class="botao-fechar" type="button" aria-label="Fechar">×</button>
                 </div>
@@ -85,11 +122,13 @@
                     <option value="Outro">Outro</option>
                 </select>
 
+                <fieldset id="arquivos-livro" class="arquivos-livro">
                 <label for="imagem-livro">Imagem da capa (PNG ou JPEG)</label>
                 <input id="imagem-livro" name="imagem" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" required>
 
                 <label for="pdf-livro">PDF do livro</label>
                 <input id="pdf-livro" name="pdf" type="file" accept="application/pdf,.pdf">
+                </fieldset>
 
                 <p id="mensagem-formulario" class="mensagem-formulario" role="alert"></p>
 

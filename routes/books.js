@@ -7,6 +7,26 @@ const { validateBookPayload, validateId } = require('../middleware/catalogValida
 const { isDatabaseUnavailable, canSafelyFallbackWrite } = require('../utils/databaseErrors');
 const { parsePagination, paginatedResponse } = require('../utils/pagination');
 
+router.get('/mine/page', authMiddleware, async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    const page = parsePagination(req.query);
+    if (page.error) return res.status(400).json({ message: page.error });
+    const { search = '', genre = '', status = '', sort = 'titulo', direction = 'asc' } = req.query;
+    if (typeof search !== 'string' || search.length > 255 || typeof genre !== 'string' || genre.length > 100 ||
+        !['', 'Nao iniciado', 'Em leitura', 'Concluido'].includes(status) ||
+        !['titulo', 'autor', 'genero', 'status'].includes(sort) || !['asc', 'desc'].includes(direction)) {
+        return res.status(400).json({ message: 'Busca, filtros ou ordenação inválidos.' });
+    }
+    try {
+        const result = await bookRepository.findOwnerPage(req.user.id, { ...page, search: search.trim(),
+            genre: genre.trim(), status, sort, direction });
+        return res.json(paginatedResponse(result, page.offset, page.limit));
+    } catch (error) {
+        console.error('[API Books] Erro na consulta paginada:', error);
+        return res.status(500).json({ message: 'Não foi possível consultar os livros.' });
+    }
+});
+
 router.get('/mine', authMiddleware, async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     try {
@@ -155,6 +175,26 @@ router.post('/', authMiddleware, transactionMiddleware, validateBookPayload(fals
         }
         console.error('[API Books] Erro ao criar obra:', error);
         return res.status(error.status || 500).json({ message: error.message || 'Erro ao criar obra.' });
+    }
+});
+
+router.put('/:id', authMiddleware, validateId, validateBookPayload(true), transactionMiddleware, async (req, res) => {
+    const id = Number(req.params.id);
+    const ownerId = req.user.id;
+    try {
+        let book;
+        try {
+            book = await req.withTransaction((transaction) => bookRepository.update(id, req.body, transaction, ownerId));
+            if (!book && process.env.NODE_ENV !== "production") book = bookRepository.updateFallback(id, req.body, ownerId);
+        } catch (error) {
+            if (!canSafelyFallbackWrite(error)) throw error;
+            book = bookRepository.updateFallback(id, req.body, ownerId);
+        }
+        if (!book) return res.status(404).json({ message: 'Obra não encontrada.' });
+        return res.json(book);
+    } catch (error) {
+        console.error('[API Books] Erro ao editar obra:', error);
+        return res.status(error.status || 500).json({ message: error.status ? error.message : 'Não foi possível editar o livro.' });
     }
 });
 

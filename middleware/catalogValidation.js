@@ -33,12 +33,15 @@ function validateBookPayload(partial) {
         if (!partial && typeof body.autor !== 'string' && !Array.isArray(body.authorIds)) {
             return reject(res, 'Informe o autor ou uma lista authorIds.');
         }
-        if (!partial && typeof body.autor === 'string' && (!body.autor.trim() || body.autor.trim().length > 100)) {
+        if ('autor' in body && (typeof body.autor !== 'string' || !body.autor.trim() || body.autor.trim().length > 100)) {
             return reject(res, 'autor deve ter até 100 caracteres.');
         }
         if (Object.prototype.hasOwnProperty.call(body, 'genero') &&
             (typeof body.genero !== 'string' || !body.genero.trim() || body.genero.trim().length > 100)) {
             return reject(res, 'genero deve ter até 100 caracteres.');
+        }
+        if (partial && ('id' in body || 'ownerId' in body || ('autor' in body && 'authorIds' in body))) {
+            return reject(res, 'Campos de edição incompatíveis.');
         }
         if (partial && Object.keys(body).length === 0) {
             return reject(res, 'Informe ao menos um campo para atualizar.');

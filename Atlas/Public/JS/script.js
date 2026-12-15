@@ -413,11 +413,53 @@ document.addEventListener('DOMContentLoaded', () => {
     const formulario = document.getElementById('formulario-livro');
     const mensagem = document.getElementById('mensagem-formulario');
 
+    const consulta = document.getElementById('consulta-livros');
+    const paginacao = document.getElementById('paginacao-livros');
+    const anterior = document.getElementById('livros-anterior');
+    const proxima = document.getElementById('livros-proxima');
+    const campoGenero = document.getElementById('genero-livro');
+    const arquivos = document.getElementById('arquivos-livro');
+    const botaoEnviar = formulario.querySelector('[type="submit"]');
+    const limite = 8;
+    let deslocamento = 0;
+    let pedido = 0;
+    let livroEmEdicao = null;
+
+    for (const opcao of campoGenero.options) {
+        if (opcao.value) document.getElementById('generos-consulta').append(new Option(opcao.text, opcao.value));
+    }
+
+    function abrirFormulario(livro = null) {
+        livroEmEdicao = livro;
+        mensagem.textContent = '';
+        formulario.reset();
+        campoGenero.querySelector('[data-genero-existente]')?.remove();
+        arquivos.hidden = arquivos.disabled = Boolean(livro);
+        campoGenero.required = !livro || Boolean(livro.genero);
+        document.getElementById('titulo-dialogo-livro').textContent = livro ? 'Editar livro' : 'Adicionar ao Atlas';
+        botaoEnviar.textContent = livro ? 'Salvar alterações' : 'Adicionar';
+        if (livro) {
+            formulario.elements.titulo.value = livro.titulo;
+            formulario.elements.autor.value = livro.autor;
+            if (livro.genero && !Array.from(campoGenero.options).some((opcao) => opcao.value === livro.genero)) {
+                const opcao = new Option(livro.genero, livro.genero);
+                opcao.dataset.generoExistente = '';
+                campoGenero.add(opcao);
+            }
+            campoGenero.value = livro.genero || '';
+        }
+        dialogo.showModal();
+        formulario.elements.titulo.focus();
+    }
+
     async function carregar() {
+        const pedidoAtual = ++pedido;
+        paginacao.hidden = true;
         lista.replaceChildren();
         contador.textContent = '';
 
         const sessaoAtual = typeof getSessao === 'function' ? getSessao() : null;
+        consulta.hidden = !sessaoAtual;
         if (!sessaoAtual) {
             const mensagemVisitante = document.createElement('p');
             mensagemVisitante.className = 'mensagem-visitante-atlas';
@@ -437,22 +479,29 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         try {
-            renderizar(await obterMinhasObras());
+            const filtros = Object.fromEntries(new FormData(consulta));
+            const { results, pagination } = await consultarMinhasObras({ ...filtros, offset: deslocamento, limit: limite });
+            if (pedidoAtual !== pedido) return;
+            if (deslocamento && !results.length) {
+                deslocamento = Math.max(0, Math.floor((pagination.total - 1) / limite) * limite);
+                return carregar();
+            }
+            contador.textContent = pagination.total + (pagination.total === 1 ? ' livro' : ' livros');
+            anterior.disabled = !pagination.hasPrevious;
+            proxima.disabled = !pagination.hasNext;
+            document.getElementById('livros-pagina').textContent = 'Página ' + (Math.floor(deslocamento / limite) + 1) + ' de ' + Math.max(1, Math.ceil(pagination.total / limite));
+            paginacao.hidden = pagination.total <= limite;
+            renderizar(results, sessaoAtual.id);
         } catch (error) {
+            if (pedidoAtual !== pedido) return;
             lista.innerHTML = '<p class="estado-vazio">Não foi possível carregar os livros.</p>';
         }
     }
 
-    function renderizar(livros) {
+    function renderizar(livros, usuarioId) {
         lista.replaceChildren();
-        livros = [...livros].sort((a, b) =>
-            Number(Boolean(b.curtida)) - Number(Boolean(a.curtida))
-        );
-        const emLeitura = livros.filter((livro) => livro.status === 'Em leitura').length;
-        contador.textContent = `${livros.length} ${livros.length === 1 ? 'livro' : 'livros'} · ${emLeitura} em leitura`;
-
         if (!livros.length) {
-            lista.innerHTML = '<p class="estado-vazio">Nenhum livro no atlas. Adicione o primeiro.</p>';
+            lista.innerHTML = '<p class="estado-vazio">Nenhum livro encontrado.</p>';
         }
 
         for (const livro of livros) {
@@ -517,7 +566,6 @@ document.addEventListener('DOMContentLoaded', () => {
             autorElemento.className = 'autor-livro-atlas';
             autorElemento.textContent = autor;
 
-            const pdfUrl = livro.pdf || livro.formats?.['application/pdf'] || '';
             const elementosInfo = [tituloElemento, autorElemento];
             if (genero) {
                 const generoElemento = document.createElement('p');
@@ -527,25 +575,33 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             info.append(...elementosInfo);
+            if (String(livro.ownerId) === String(usuarioId)) {
+                const editar = document.createElement('button');
+                editar.type = 'button';
+                editar.className = 'botao-secundario botao-editar';
+                editar.textContent = 'Editar';
+                editar.setAttribute('aria-label', 'Editar ' + titulo);
+                editar.addEventListener('click', () => abrirFormulario(livro));
+                info.append(editar);
 
-            const excluir = document.createElement('button');
-            excluir.type = 'button';
-            excluir.className = 'botao-excluir';
-            excluir.textContent = 'Excluir';
-            excluir.setAttribute('aria-label', `Excluir ${titulo}`);
-            excluir.addEventListener('click', async () => {
-                if (!window.confirm(`Excluir "${titulo}"?`)) return;
-                excluir.disabled = true;
-                try {
-                    await excluirLivro(livro.id);
-                    await carregar();
-                } catch (error) {
-                    window.alert(error.message || 'Não foi possível excluir o livro.');
-                    excluir.disabled = false;
-                }
-            });
-
-            info.append(...elementosInfo, excluir);
+                const excluir = document.createElement('button');
+                excluir.type = 'button';
+                excluir.className = 'botao-excluir';
+                excluir.textContent = 'Excluir';
+                excluir.setAttribute('aria-label', 'Excluir ' + titulo);
+                excluir.addEventListener('click', async () => {
+                    if (!window.confirm('Excluir "' + titulo + '"?')) return;
+                    excluir.disabled = true;
+                    try {
+                        await excluirLivro(livro.id);
+                        await carregar();
+                    } catch (error) {
+                        window.alert(error.message || 'Não foi possível excluir o livro.');
+                        excluir.disabled = false;
+                    }
+                });
+                info.append(excluir);
+            }
             artigo.append(capa, info);
             lista.appendChild(artigo);
         }
@@ -561,10 +617,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.location.href = 'login.html';
                 return;
             }
-            mensagem.textContent = '';
-            formulario.reset();
-            dialogo.showModal();
-            document.getElementById('titulo-livro').focus();
+            abrirFormulario();
         });
         lista.appendChild(quadroAdicionar);
 
@@ -600,12 +653,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    document.getElementById('abrir-adicionar').addEventListener('click', () => {
-        mensagem.textContent = '';
-        formulario.reset();
-        dialogo.showModal();
-        document.getElementById('titulo-livro').focus();
+    botaoAdicionar.addEventListener('click', () => abrirFormulario());
+    consulta.addEventListener('submit', (event) => {
+        event.preventDefault();
+        deslocamento = 0;
+        carregar();
     });
+    anterior.addEventListener('click', () => { deslocamento -= limite; carregar(); });
+    proxima.addEventListener('click', () => { deslocamento += limite; carregar(); });
 
     document.getElementById('fechar-dialogo').addEventListener('click', () => dialogo.close());
     document.getElementById('cancelar-livro').addEventListener('click', () => dialogo.close());
@@ -623,7 +678,27 @@ document.addEventListener('DOMContentLoaded', () => {
             genero: String(dados.get('genero')).trim()
         };
 
-        if (!livro.titulo || !livro.autor || !livro.genero || !(arquivoCapa instanceof File) || arquivoCapa.size === 0) {
+        if (!livro.titulo || !livro.autor || (!livro.genero && !livroEmEdicao)) {
+            mensagem.textContent = 'Preencha título, autor e gênero.';
+            return;
+        }
+        if (livroEmEdicao !== null) {
+            botaoEnviar.disabled = true;
+            try {
+                const alteracoes = Object.fromEntries(Object.entries(livro).filter(([campo, valor]) =>
+                    valor !== String(livroEmEdicao[campo] || '').trim()
+                ));
+                if (Object.keys(alteracoes).length) await editarLivro(livroEmEdicao.id, alteracoes);
+                dialogo.close();
+                await carregar();
+            } catch (error) {
+                mensagem.textContent = error.message || 'Não foi possível editar o livro.';
+            } finally {
+                botaoEnviar.disabled = false;
+            }
+            return;
+        }
+        if (!(arquivoCapa instanceof File) || arquivoCapa.size === 0) {
             mensagem.textContent = 'Preencha título, autor, gênero e imagem da capa.';
             return;
         }
@@ -661,7 +736,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        const botaoEnviar = formulario.querySelector('[type="submit"]');
         botaoEnviar.disabled = true;
 
         try {

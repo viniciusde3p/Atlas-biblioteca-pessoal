@@ -231,26 +231,87 @@ async function findByOwner(ownerId) {
     return [...sqlBooks, ...localBooks];
 }
 
+const OWNER_BOOK_SORT = new Map([
+    ['titulo', ['lower(titulo)', 'titulo']],
+    ['autor', ['lower(autor)', 'autor']],
+    ['genero', ["lower(coalesce(genero, ''))", 'genero']],
+    ['status', ['status_ordem', 'status']]
+]);
+const READING_STATUSES = ['Nao iniciado', 'Em leitura', 'Concluido'];
+
+async function findOwnerPage(ownerId, { offset, limit, search, genre, status, sort, direction }) {
+    const [sortColumn, field] = OWNER_BOOK_SORT.get(sort);
+    const order = sortColumn + (direction === 'desc' ? ' DESC' : ' ASC') + ', id ASC';
+    try {
+        const usesLocalBooks = process.env.NODE_ENV !== 'production' && fallbackStore.readBooks().length > 0;
+        if (!usesLocalBooks) {
+            const pool = await getPool();
+            const { rows } = await pool.query(`
+                WITH library AS (
+                    SELECT o.id_obra AS id, o.nome_obra AS titulo, o.genero, o.id_leitor AS "ownerId",
+                           COALESCE(l.status_leitura, 'Nao iniciado') AS status,
+                           COALESCE(l.curtida, FALSE) AS curtida,
+                           COALESCE(a.autor, 'Autor desconhecido') AS autor
+                    FROM Obra o
+                    LEFT JOIN Ler l ON l.id_obra = o.id_obra AND l.id_leitor = $1
+                    LEFT JOIN LATERAL (
+                        SELECT string_agg(autor.nome_autor, ', ' ORDER BY autor.nome_autor) AS autor
+                        FROM Escrever e JOIN Autor autor ON autor.id_autor = e.id_autor
+                        WHERE e.id_obra = o.id_obra
+                    ) a ON TRUE
+                    WHERE o.id_leitor = $1 OR (o.id_leitor IS NULL AND NOT o.privada AND l.id_leitor = $1)
+                ), filtered AS (
+                    SELECT *, CASE status WHEN 'Em leitura' THEN 1 WHEN 'Concluido' THEN 2 ELSE 0 END AS status_ordem
+                    FROM library
+                    WHERE (strpos(lower(titulo), lower($2)) > 0 OR strpos(lower(autor), lower($2)) > 0)
+                      AND ($3 = '' OR lower(genero) = lower($3))
+                      AND ($4 = '' OR status = $4)
+                ), page AS (
+                    SELECT * FROM filtered ORDER BY ${order} LIMIT $5 OFFSET $6
+                )
+                SELECT page.*, obra.capa_url AS imagem, totals.total
+                FROM (SELECT COUNT(*)::integer AS total FROM filtered) totals
+                LEFT JOIN page ON TRUE
+                LEFT JOIN LATERAL (SELECT capa_url FROM Obra WHERE id_obra = page.id) obra ON TRUE
+                ORDER BY ${order}
+            `, [ownerId, search, genre, status, limit, offset]);
+            return { total: rows[0].total, items: rows.filter((row) => row.id !== null).map(({ total, status_ordem, ...book }) => book) };
+        }
+    } catch (error) {
+        if (!isDatabaseUnavailable(error)) throw error;
+    }
+
+    const lowercase = (value) => String(value || '').toLocaleLowerCase('pt-BR');
+    const books = (await findByOwner(ownerId)).filter((book) =>
+        (!genre || lowercase(book.genero) === lowercase(genre)) &&
+        (!status || book.status === status) &&
+        (lowercase(book.titulo).includes(lowercase(search)) || lowercase(book.autor).includes(lowercase(search)))
+    );
+    books.sort((a, b) => {
+        const difference = field === 'status'
+            ? READING_STATUSES.indexOf(a.status) - READING_STATUSES.indexOf(b.status)
+            : lowercase(a[field]).localeCompare(lowercase(b[field]), 'pt-BR');
+        return difference * (direction === 'desc' ? -1 : 1) || Number(a.id) - Number(b.id);
+    });
+    const items = books.slice(offset, offset + limit).map(({ id, titulo, autor, genero, status, curtida, imagem, ownerId }) =>
+        ({ id, titulo, autor, genero, status, curtida, imagem, ownerId }));
+    return { items, total: books.length };
+}
+
+async function resolveAuthorIds(book, transaction) {
+    if (!book.autor) return book.authorIds;
+    const { rows } = await transaction.query(
+        'SELECT id_autor AS id FROM Autor WHERE lower(trim(nome_autor)) = lower($1) ORDER BY id_autor LIMIT 1',
+        [book.autor.trim()]
+    );
+    if (rows.length) return [rows[0].id];
+    const created = await transaction.query('INSERT INTO Autor (nome_autor) VALUES ($1) RETURNING id_autor AS id', [book.autor.trim()]);
+    return [created.rows[0].id];
+}
+
 async function create(book, transaction) {
     requireTransaction(transaction);
-    let authorIds = book.authorIds || [];
-
-    if (typeof book.autor === 'string' && book.autor.trim()) {
-        const authorResult = await transaction.query(`
-                SELECT id_autor AS id FROM Autor
-                WHERE lower(trim(nome_autor)) = lower($1) ORDER BY id_autor LIMIT 1;
-            `, [book.autor.trim()]);
-
-        if (authorResult.rows[0]) {
-            authorIds = [authorResult.rows[0].id];
-        } else {
-            const createdAuthor = await transaction.query(`
-                    INSERT INTO Autor (nome_autor)
-                    VALUES ($1) RETURNING id_autor AS id;
-                `, [book.autor.trim()]);
-            authorIds = [createdAuthor.rows[0].id];
-        }
-    }
+    const authorIds = await resolveAuthorIds(book, transaction) || [];
 
     await validateAuthors(transaction, authorIds);
 
@@ -279,8 +340,11 @@ async function create(book, transaction) {
     return findByIdInTransaction(id, transaction);
 }
 
-async function update(id, fields, transaction) {
+async function update(id, fields, transaction, ownerId) {
     requireTransaction(transaction);
+    const owned = await transaction.query("SELECT id_obra FROM Obra WHERE id_obra = $1 AND id_leitor = $2 FOR UPDATE", [id, ownerId]);
+    if (!owned.rowCount) return null;
+    const authorIds = await resolveAuthorIds(fields, transaction);
     const assignments = [];
     const values = [id];
     const columns = [
@@ -300,18 +364,14 @@ async function update(id, fields, transaction) {
         }
     }
 
-    if (Object.prototype.hasOwnProperty.call(fields, 'authorIds')) {
-        await validateAuthors(transaction, fields.authorIds);
+    if (authorIds) await validateAuthors(transaction, authorIds);
+    if (assignments.length) {
+        await transaction.query("UPDATE Obra SET " + assignments.join(", ") + " WHERE id_obra = $1", values);
     }
 
-    const result = assignments.length
-        ? await transaction.query("UPDATE Obra SET " + assignments.join(", ") + " WHERE id_obra = $1 RETURNING id_obra", values)
-        : await transaction.query("SELECT id_obra FROM Obra WHERE id_obra = $1 FOR UPDATE", [id]);
-    if (!result.rowCount) return null;
-
-    if (Object.prototype.hasOwnProperty.call(fields, 'authorIds')) {
+    if (authorIds) {
         await transaction.query('DELETE FROM Escrever WHERE id_obra = $1', [id]);
-        for (const authorId of fields.authorIds) {
+        for (const authorId of authorIds) {
             await transaction.query('INSERT INTO Escrever (id_obra, id_autor) VALUES ($1, $2)', [id, authorId]);
         }
     }
@@ -357,6 +417,29 @@ async function createFallback(book) {
     books.push(entry);
     fallbackStore.writeBooks(books);
     return mapFallbackBook(entry);
+}
+
+function updateFallback(id, fields, ownerId) {
+    const books = fallbackStore.readBooks();
+    const book = books.find((entry) => Number(entry.id) === id && entry.ownerId === ownerId);
+    if (!book) return null;
+    if ('authorIds' in fields) throw Object.assign(new Error('Seleção de autores indisponível offline.'), { status: 503 });
+    if ('titulo' in fields) book.title = fields.titulo;
+    if ('autor' in fields) book.authors = [{ name: fields.autor }];
+    for (const field of ['genero', 'descricao', 'sinopse', 'faixaEtaria']) {
+        if (field in fields) book[field] = fields[field];
+    }
+    book.formats ||= {};
+    if ('imagem' in fields) {
+        book.imagem = fields.imagem;
+        book.formats['image/jpeg'] = fields.imagem;
+    }
+    if ('pdf' in fields) {
+        book.pdf = fields.pdf;
+        book.formats['application/pdf'] = fields.pdf;
+    }
+    fallbackStore.writeBooks(books);
+    return mapFallbackBook(book);
 }
 
 async function removeFallback(id, ownerId, canManageCatalog = false) {
@@ -460,8 +543,8 @@ async function setLikeFallback(id, ownerId, curtida) {
 }
 
 module.exports = {
-    findAll, findPage, findById, findByOwner, create, update, remove,
-    createFallback, removeFallback, setStatus, setStatusFallback,
+    findAll, findPage, findById, findByOwner, findOwnerPage, create, update, remove,
+    createFallback, updateFallback, removeFallback, setStatus, setStatusFallback,
     getNotes, setNotes, getNotesFallback, setNotesFallback,
     setLike, setLikeFallback
 };
