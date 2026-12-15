@@ -1,218 +1,69 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Meu perfil — Atlas</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
-        xintegrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-
-    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
-    <link rel="stylesheet" href="../Public/css/base.css">
-    <link rel="stylesheet" href="../Public/css/layout.css">
-    <link rel="stylesheet" href="../Public/css/header.css">
-    <link rel="stylesheet" href="../Public/css/components.css">
-    <link rel="stylesheet" href="../Public/css/cards.css">
-    <link rel="stylesheet" href="../Public/css/perfil.css">
-    <link rel="stylesheet" href="../Public/css/footer.css">
-    <link rel="stylesheet" href="../Public/css/responsive.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Configurações da conta - Atlas</title>
+    <link rel="icon" href="../Public/favicon_io/favicon.ico">
     <link rel="stylesheet" href="../Public/css/atlas.css">
-
-    <link rel="icon" type="image/svg+xml" href="../Public/favicon_io/favicon.ico">
-    <link rel="shortcut icon" href="../Public/favicon_io/favicon-16x16.png">
-    <link rel="apple-touch-icon" href="../Public/favicon_io/apple-touch-icon.png">
-    <link rel="manifest" href="../Public/site.webmanifest">
-    <meta name="theme-color" content="#1F4E79">
 </head>
-
-<body class="tema-escuro pagina-protegida pagina-usuario">
-
-    <header class="cabecalho navbar navbar-expand-lg sticky-top">
-        <div class="container">
-
-            <a href="index.html" class="navbar-brand logo">
-                <img src="../Public/Imagens/logo sem fundo.png" alt="Atlas" class="logo-imagem">
-            </a>
-
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMobile"
-                aria-controls="navMobile" aria-expanded="false" aria-label="Abrir menu">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-
-            <div class="collapse navbar-collapse" id="navMobile">
-
-                <div class="ms-auto d-lg-flex align-items-center">
-
-                    <form class="form-busca d-flex my-2 my-lg-0 me-lg-3" role="search" aria-label="Pesquisar no site">
-                        <input id="busca" class="form-control" type="search" placeholder="Buscar...">
-                    </form>
-
-                    <ul class="navbar-nav my-2 my-lg-0 me-lg-3">
-                        <li class="nav-item">
-
-                            <a class="botao-cadastro" href="biblioteca.html">Biblioteca</a>
-                        </li>
-                    </ul>
-
-                    <div id="acoes-usuario-auth-container" class="acoes-usuario d-flex align-items-center my-2 my-lg-0">
-
-                    </div>
-
-                    <button id="alternarTema" class="botao-tema ms-2" aria-label="Alternar tema">
-                        <svg class="icone-sol" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                            <circle cx="12" cy="12" r="4" />
-                            <path
-                                d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
-                        </svg>
-                        <svg class="icone-lua" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
-                        </svg>
-                    </button>
-                </div>
-
-            </div>
-        </div>
+<body>
+    <header class="atlas-cabecalho">
+        <a class="atlas-marca" href="index.html" aria-label="Voltar à biblioteca">
+            <img src="../Public/Imagens/atlas-simbolo-azul.png" alt="" class="atlas-marca-imagem">
+            <span>ATLAS</span>
+        </a>
+        <a class="botao-secundario" href="index.html">Minha biblioteca</a>
     </header>
-
-    <main class="perfil-container">
-        <aside class="perfil-sidebar">
-            <div class="perfil-info-container">
-                <img src="https://placehold.co/150x150/5f3f71/F4E927?text=User" alt="Foto do Usuário"
-                    class="perfil-avatar">
-
-                <h1 id="perfil-nome-usuario" class="perfil-nome fonte-titulo">Carregando...</h1>
-                <p id="perfil-bio-usuario" class="perfil-bio">Carregando informações...</p>
-                <button id="botao-abrir-editar" class="botao-editar">Editar Perfil</button>
-
-                <a href="escrever.html" class="botao-cadastro" aria-label="Escrever nova obra">Escrever</a>
-
-                <div class="perfil-stats">
-                    <div class="stat-item">
-                        <span class="stat-numero">0</span>
-                        <span class="stat-label">Obras Publicadas</span>
+    <main class="configuracoes-conta">
+        <h1>Configurações da conta</h1>
+        <p id="carregamento-perfil" role="status">Carregando suas configurações…</p>
+        <div id="conteudo-perfil" hidden>
+            <section class="configuracoes-painel" aria-labelledby="titulo-perfil">
+                <h2 id="titulo-perfil">Meu perfil</h2>
+                <form id="formulario-editar-perfil">
+                    <div class="configuracoes-foto">
+                        <img id="perfil-avatar" alt="Sua foto de perfil" hidden>
+                        <span id="perfil-sem-foto" class="configuracoes-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg></span>
+                        <div>
+                            <label for="edit-foto">Foto de perfil</label>
+                            <input id="edit-foto" type="file" accept="image/png,image/jpeg" aria-describedby="ajuda-perfil-foto">
+                            <small id="ajuda-perfil-foto">PNG ou JPEG, até 2 MB.</small>
+                            <button id="remover-foto" class="botao-secundario" type="button" hidden>Remover foto</button>
+                        </div>
                     </div>
-                    <div class="stat-item">
-                        <span class="stat-numero">0</span>
-                        <span class="stat-label">Livros Lidos</span>
-                    </div>
-                </div>
-            </div>
-        </aside>
-
-        <div class="perfil-conteudo">
-            <section class="secao-obras">
-                <div class="secao-header">
-                    <h2 class="perfil-nome fonte-titulo">Minhas Obras Publicadas</h2>
-                    <a href="escrever.html" class="botao-editar">Mapear novo livro</a>
-                </div>
-
-                <div class="grid-obras">
-
-                    <p>Você ainda não publicou nenhuma obra.</p>
-                </div>
-            </section>
-
-            <section class="secao-leituras">
-                <div class="secao-header">
-                    <h2 class="perfil-nome fonte-titulo">Últimas Leituras</h2>
-                    <a href="biblioteca.html" class="botao-editar">Ver Biblioteca Pessoal</a>
-                </div>
-
-                <div class="grid-leituras">
-
-                    <p>Você ainda não marcou nenhuma leitura.</p>
-                </div>
-            </section>
-
-        </div>
-
-        <div id="model-caixa">
-            <dialog class="Modal" id="model-editar-perfil">
-                <div class="Botao-fechar" style="position: absolute; right: 1.5rem; top: 1.5rem;"><button class="botao-acao" id="FecharModalEditar">✕</button></div>
-                <form id="formulario-editar-perfil" novalidate style="width: 100%; max-width: 420px; margin: 0 auto; padding: 1rem 0 0;">
-                    <div class="titulo-P">
-                        <h1 class="fonte-titulo" style="font-weight: 700; font-size: 1.8rem; margin: 0;">Editar Perfil</h1>
-                    </div>
-                    <br>
-                    <div class="grupo-entrada TextoTema" style="margin-bottom: 1rem;">
-                        <label for="edit-nome" class="form-label">Nome completo</label>
-                        <input id="edit-nome" name="nome" class="form-input" type="text" required />
-                        <div id="erro-edit-nome" class="mensagem-erro" style="color: var(--cor-amarela-contraste); font-size: 0.8rem; margin-top: 0.25rem;" aria-live="polite"></div>
-                    </div>
-                    <div class="grupo-entrada TextoTema" style="margin-bottom: 1rem;">
-                        <label for="edit-nascimento" class="form-label">Data de nascimento</label>
-                        <input id="edit-nascimento" name="nascimento" class="form-input" type="date" required />
-                        <div id="erro-edit-nascimento" class="mensagem-erro" style="color: var(--cor-amarela-contraste); font-size: 0.8rem; margin-top: 0.25rem;" aria-live="polite"></div>
-                    </div>
-                    <div class="grupo-entrada TextoTema" style="margin-bottom: 1.5rem;">
-                        <label for="edit-senha" class="form-label">Nova Senha (opcional)</label>
-                        <input id="edit-senha" name="senha" class="form-input" type="password" />
-                        <div id="erro-edit-senha" class="mensagem-erro" style="color: var(--cor-amarela-contraste); font-size: 0.8rem; margin-top: 0.25rem;" aria-live="polite"></div>
-                    </div>
-                    <div style="padding-top:8px">
-                        <button id="botao-salvar-perfil" type="submit" class="submit-button botao-cadastro w-100 mb-2">Salvar Alterações</button>
-                        <button id="botao-excluir-conta" type="button" class="btn btn-danger w-100" style="border-radius: 9999px; font-weight: 600; background-color: #dc3545; border: none; padding: .6rem 1.35rem; color: #fff; font-size: 0.92rem;">Excluir Conta</button>
-                    </div>
-                    <br>
-                    <div id="erro-formulario-editar" class="mensagem-erro" style="color: var(--cor-amarela-contraste); font-weight: bold; text-align: center;" aria-live="assertive"></div>
-                    <div id="sucesso-formulario-editar" class="mensagem-sucesso" style="color: #28a745; font-weight: bold; text-align: center;" aria-live="polite"></div>
+                    <label for="edit-nome">Nome completo</label>
+                    <input id="edit-nome" name="nome" type="text" required maxlength="100" autocomplete="name">
+                    <label for="edit-nascimento">Data de nascimento</label>
+                    <input id="edit-nascimento" name="nascimento" type="date" autocomplete="bday">
+                    <label for="edit-endereco">Endereço</label>
+                    <textarea id="edit-endereco" name="endereco" rows="3" maxlength="500" autocomplete="street-address"></textarea>
+                    <p id="resultado-perfil" class="resultado-configuracoes" role="status"></p>
+                    <button type="submit" class="botao-adicionar">Salvar perfil</button>
                 </form>
-            </dialog>
+            </section>
+            <section class="configuracoes-painel" aria-labelledby="titulo-senha">
+                <h2 id="titulo-senha">Alterar senha</h2>
+                <form id="formulario-alterar-senha">
+                    <label for="senha-atual">Senha atual</label>
+                    <input id="senha-atual" name="senhaAtual" type="password" autocomplete="current-password" required>
+                    <label for="nova-senha">Nova senha</label>
+                    <input id="nova-senha" name="senha" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+                    <label for="confirmar-nova-senha">Confirmar nova senha</label>
+                    <input id="confirmar-nova-senha" name="confirmacao" type="password" autocomplete="new-password" required>
+                    <p id="resultado-senha" class="resultado-configuracoes" role="status"></p>
+                    <button type="submit" class="botao-adicionar">Alterar senha</button>
+                </form>
+            </section>
+            <section class="configuracoes-painel" aria-labelledby="titulo-exclusao">
+                <h2 id="titulo-exclusao">Excluir conta</h2>
+                <p>Ao excluir a conta, você perde o acesso ao perfil e à biblioteca privada.</p>
+                <p id="resultado-exclusao" class="resultado-configuracoes" role="status"></p>
+                <button id="botao-excluir-conta" type="button" class="botao-excluir-conta">Excluir minha conta</button>
+            </section>
         </div>
     </main>
-
-    <footer class="rodape">
-        <div class="container">
-            <div class="grid-rodape">
-                <div class="coluna-rodape">
-                    <h4 class="titulo-rodape">Sobre o Atlas</h4>
-                    <p>Atlas reúne seus livros e seus mundos de leitura.</p>
-                    <p>Email: <a href="mailto:contato@atlas.example"
-                            class="link-destaque">contato@atlas.example</a></p>
-                </div>
-
-                <div class="coluna-rodape">
-                    <h4 class="titulo-rodape">Contato</h4>
-                    <p>Email: <a href="mailto:contato@atlas.example"
-                            class="link-destaque">contato@atlas.example</a></p>
-                    <p>Tel: (00) 9 0000-0000</p>
-                </div>
-
-                <div class="coluna-rodape">
-                    <h4 class="titulo-rodape">Redes Sociais</h4>
-                    <div class="lista-redes">
-                        <a href="https://www.instagram.com/" class="link-externo" target="_blank" rel="noopener noreferrer"><img src="../Public/Imagens/instagram.png"
-                                alt="Instagram" class="icone-rede"></a>
-                        <a href="https://x.com/" class="link-externo" target="_blank" rel="noopener noreferrer"><img src="../Public/Imagens/X.png" alt="X"
-                                class="icone-rede"></a>
-                        <a href="https://discord.com/" class="link-externo" target="_blank" rel="noopener noreferrer"><img src="../Public/Imagens/discord.png" alt="Discord"
-                                class="icone-rede"></a>
-                    </div>
-                </div>
-            </div>
-
-            <p class="copyright">© 2026 Atlas. Todos os direitos reservados.</p>
-        </div>
-    </footer>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
-        xintegrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
-        crossorigin="anonymous">
-</script>
-
-    <script src="../Public/JS/Models/authModel.js">
-</script>
-    <script src="../Public/JS/Models/LivrosModel.js">
-</script>
-    <script src="../Public/JS/Controllers/usuarioController.js">
-</script>
-    <script src="../Public/JS/Controllers/authController.js">
-</script>
-    <script src="../Public/JS/script.js">
-</script>
-
+    <script src="../Public/JS/Models/authModel.js"></script>
+    <script src="../Public/JS/Controllers/usuarioController.js"></script>
 </body>
-
 </html>
