@@ -113,7 +113,9 @@ document.addEventListener('DOMContentLoaded', () => {
                          (document.querySelector('.grid-livros') && !document.querySelector('.titulo-heroi'));
 
     if (isBiblioteca) {
-        carregarLivrosDaAPI();
+        carregarLivrosDaAPI().catch((error) => {
+            console.error('Erro ao iniciar o catálogo da biblioteca:', error);
+        });
     }
 
 });
@@ -496,8 +498,17 @@ document.addEventListener('DOMContentLoaded', () => {
             renderizar(results, sessaoAtual.id);
         } catch (error) {
             if (pedidoAtual !== pedido) return;
-            lista.innerHTML = '<p class="estado-vazio">Não foi possível carregar os livros.</p>';
+            mostrarFalhaAoCarregar(error);
         }
+    }
+
+    function mostrarFalhaAoCarregar(error) {
+        console.error('Erro ao carregar os livros da conta:', error);
+        lista.innerHTML = '<p class="estado-vazio">Não foi possível carregar os livros.</p>';
+    }
+
+    function solicitarCarregamento() {
+        carregar().catch(mostrarFalhaAoCarregar);
     }
 
     function renderizar(livros, usuarioId) {
@@ -659,10 +670,16 @@ document.addEventListener('DOMContentLoaded', () => {
     consulta.addEventListener('submit', (event) => {
         event.preventDefault();
         deslocamento = 0;
-        carregar();
+        solicitarCarregamento();
     });
-    anterior.addEventListener('click', () => { deslocamento -= limite; carregar(); });
-    proxima.addEventListener('click', () => { deslocamento += limite; carregar(); });
+    anterior.addEventListener('click', () => {
+        deslocamento -= limite;
+        solicitarCarregamento();
+    });
+    proxima.addEventListener('click', () => {
+        deslocamento += limite;
+        solicitarCarregamento();
+    });
 
     document.getElementById('fechar-dialogo').addEventListener('click', () => dialogo.close());
     document.getElementById('cancelar-livro').addEventListener('click', () => dialogo.close());
@@ -755,7 +772,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    carregar();
+    solicitarCarregamento();
     atualizarAcoesUsuario();
 
     if (typeof authNotifier !== 'undefined') {
